@@ -42,6 +42,7 @@ def test_tool_list_and_calls():
                     "get_history",
                     "suggest_blends",
                     "predict_blend",
+                    "record_rating",
                 }
 
                 history = await client.call_tool("get_history")
@@ -61,6 +62,46 @@ def test_tool_list_and_calls():
                 )
                 assert prediction.is_error is False
                 assert prediction.structured_content["prediction"] == 7.5
+
+                with patch.object(
+                    mcp_server.blend_service,
+                    "record_rating",
+                    return_value=None,
+                ) as record:
+                    saved = await client.call_tool(
+                        "record_rating",
+                        {
+                            "ratios": {"グアテマラ": 1.0},
+                            "rating": 8.0,
+                        },
+                    )
+                    assert saved.is_error is False
+                    assert saved.structured_content["result"] == "評価を保存しました。"
+                    record.assert_called_once_with(
+                        {"グアテマラ": 1.0},
+                        8.0,
+                    )
+
+    asyncio.run(run())
+
+
+def test_record_rating_input_error_is_tool_error():
+    async def run():
+        with patch.object(
+            mcp_server.blend_service,
+            "record_rating",
+            side_effect=ValueError("評価は1〜10で指定してください。"),
+        ):
+            async with Client(mcp_server.mcp) as client:
+                result = await client.call_tool(
+                    "record_rating",
+                    {
+                        "ratios": {"グアテマラ": 1.0},
+                        "rating": 11.0,
+                    },
+                )
+                assert result.is_error is True
+                assert "評価は1〜10で指定してください。" in result.content[0].text
 
     asyncio.run(run())
 

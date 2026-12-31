@@ -49,5 +49,20 @@ def predict_blend(ratios: dict[str, float]) -> dict[str, float]:
         raise _tool_error(exc) from exc
 
 
+@mcp.tool(
+    name="record_rating",
+    description=(
+        "配合と評価値を保存する。ユーザーが評価値をはっきり伝えた場合だけ呼ぶ。"
+        "推測で評価値を入れない。"
+    ),
+)
+def record_rating(ratios: dict[str, float], rating: float) -> dict[str, str]:
+    try:
+        blend_service.record_rating(ratios, rating)
+        return {"result": "評価を保存しました。"}
+    except ValueError as exc:
+        raise _tool_error(exc) from exc
+
+
 if __name__ == "__main__":
     mcp.run()

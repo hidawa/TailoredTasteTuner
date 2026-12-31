@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 import torch
 
@@ -80,24 +80,32 @@ def suggest_blends(num_candidates: int = 3) -> list[dict[str, Any]]:
     if df.empty:
         raise ValueError("履歴が0件のため、配合を提案できません。")
 
-    response = CreateCandidates()(CandidatesRequest(
-        X_train=df[BEANS],
-        Y_train=df[["美味しさ"]],
-        num_candidates=num_candidates,
-        bounds=[[0.0] * len(BEANS), [1.0] * len(BEANS)],
-    ))
+    response = CreateCandidates()(
+        CandidatesRequest(
+            X_train=df[BEANS],
+            Y_train=df[["美味しさ"]],
+            num_candidates=num_candidates,
+            bounds=[[0.0] * len(BEANS), [1.0] * len(BEANS)],
+        )
+    )
     if response.candidates.empty:
         return []
 
     results = []
-    for index, row in response.candidates.iterrows():
-        prediction = float(response.predictions.loc[index, "美味しさ"])
-        variance = float(response.variance[index])
-        results.append({
-            "ratios": {bean: float(row[bean]) for bean in BEANS},
-            "prediction": prediction,
-            "std": variance ** 0.5,
-        })
+    for position, (_, row) in enumerate(response.candidates.iterrows()):
+        prediction_value = cast(
+            float,
+            response.predictions.iat[position, 0],
+        )
+        prediction = float(prediction_value)
+        variance = float(response.variance[position])
+        results.append(
+            {
+                "ratios": {bean: float(row[bean]) for bean in BEANS},
+                "prediction": prediction,
+                "std": variance**0.5,
+            }
+        )
     return results
 
 
@@ -105,12 +113,14 @@ def _trained_model():
     df = _history_dataframe()
     if df.empty:
         raise ValueError("履歴が0件のため、予測できません。")
-    response = CreateCandidates()(CandidatesRequest(
-        X_train=df[BEANS],
-        Y_train=df[["美味しさ"]],
-        num_candidates=1,
-        bounds=[[0.0] * len(BEANS), [1.0] * len(BEANS)],
-    ))
+    response = CreateCandidates()(
+        CandidatesRequest(
+            X_train=df[BEANS],
+            Y_train=df[["美味しさ"]],
+            num_candidates=1,
+            bounds=[[0.0] * len(BEANS), [1.0] * len(BEANS)],
+        )
+    )
     return response.gp_model
 
 
@@ -128,7 +138,7 @@ def predict_blend(ratios: Mapping[str, Any]) -> dict[str, float]:
         posterior = model.posterior(x)
         prediction = posterior.mean.squeeze(-1).item()
         variance = posterior.variance.squeeze(-1).item()
-    return {"prediction": float(prediction), "std": float(variance ** 0.5)}
+    return {"prediction": float(prediction), "std": float(variance**0.5)}
 
 
 def record_rating(
@@ -142,9 +152,7 @@ def record_rating(
         timestamp=datetime.now().isoformat(),
         experiment_type=SAMPLE_EXPERIMENT_TYPE,
         rating=validated_rating,
-        ingredients=[
-            {"材料名": bean, "分量": validated[bean]} for bean in BEANS
-        ],
+        ingredients=[{"材料名": bean, "分量": validated[bean]} for bean in BEANS],
     )
     insert_record_to_bigquery(
         record,

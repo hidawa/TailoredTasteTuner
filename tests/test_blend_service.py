@@ -38,27 +38,41 @@ def test_empty_history_suggest_and_predict_raise():
 
 
 def test_suggest_returns_untried_ratios_summing_to_one():
-    history = pd.DataFrame([{
-        "グアテマラ": 1.0,
-        "マンデリン": 0.0,
-        "ブラジル": 0.0,
-        "タンザニア": 0.0,
-        "美味しさ": 8.0,
-    }])
-    candidates = pd.DataFrame([{
-        "グアテマラ": 0.25,
-        "マンデリン": 0.25,
-        "ブラジル": 0.25,
-        "タンザニア": 0.25,
-    }])
+    history = pd.DataFrame(
+        [
+            {
+                "グアテマラ": 1.0,
+                "マンデリン": 0.0,
+                "ブラジル": 0.0,
+                "タンザニア": 0.0,
+                "美味しさ": 8.0,
+            }
+        ]
+    )
+    candidates = pd.DataFrame(
+        [
+            {
+                "グアテマラ": 0.25,
+                "マンデリン": 0.25,
+                "ブラジル": 0.25,
+                "タンザニア": 0.25,
+            }
+        ]
+    )
     predictions = pd.DataFrame({"美味しさ": [7.5]})
-    response = type("Response", (), {
-        "candidates": candidates,
-        "predictions": predictions,
-        "variance": [0.25],
-    })()
-    with patch.object(blend_service, "_history_dataframe", return_value=history), \
-            patch.object(blend_service.CreateCandidates, "__call__", return_value=response):
+    response = type(
+        "Response",
+        (),
+        {
+            "candidates": candidates,
+            "predictions": predictions,
+            "variance": [0.25],
+        },
+    )()
+    with (
+        patch.object(blend_service, "_history_dataframe", return_value=history),
+        patch.object(blend_service.CreateCandidates, "__call__", return_value=response),
+    ):
         result = blend_service.suggest_blends()
 
     assert sum(result[0]["ratios"].values()) == pytest.approx(1.0)

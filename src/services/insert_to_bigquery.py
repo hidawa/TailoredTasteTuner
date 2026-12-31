@@ -13,24 +13,23 @@ class InsertRecordData(BaseModel):
     timestamp: str = Field(..., description="Timestamp of the record")
     experiment_type: str = Field(..., description="Type of the experiment")
     rating: float = Field(..., description="Rating given by the user")
-    ingredients: List[Dict] = Field(...,
-                                    description="List of ingredients used in the experiment")
+    ingredients: List[Dict] = Field(
+        ..., description="List of ingredients used in the experiment"
+    )
 
 
-def insert_record_to_bigquery(insert_record_data: InsertRecordData, dataset_id: str, table_id: str):
+def insert_record_to_bigquery(
+    insert_record_data: InsertRecordData, dataset_id: str, table_id: str
+):
     client = bigquery.Client()
 
     # Define the full table ID
     table_ref = f"{client.project}.{dataset_id}.{table_id}"
 
     # Insert the sample_record into the BigQuery table
-    errors = client.insert_rows_json(
-        table_ref,
-        [insert_record_data.model_dump()]
-    )
+    errors = client.insert_rows_json(table_ref, [insert_record_data.model_dump()])
     if errors:
-        raise RuntimeError(
-            "Encountered errors while inserting rows: {}".format(errors))
+        raise RuntimeError("Encountered errors while inserting rows: {}".format(errors))
     else:
         logger.info("Insert successful.")
 
@@ -65,8 +64,8 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="テストデータを投入する")
     parser.add_argument(
-        "--reset", action="store_true",
-        help="既存データを全件削除してから投入する")
+        "--reset", action="store_true", help="既存データを全件削除してから投入する"
+    )
     args = parser.parse_args()
 
     df = pd.read_csv(DATA_DIR / "input_test.csv")
@@ -76,15 +75,18 @@ if __name__ == "__main__":
     if row_count > 0 and not args.reset:
         raise SystemExit(
             f"{row_count} records exist. Nothing changed. "
-            "Use --reset to delete them and reload the test data.")
+            "Use --reset to delete them and reload the test data."
+        )
 
     if row_count > 0:
         print(
-            f"Deleting {row_count} existing records from BigQuery table {dataset_id}.{table_id}.")
+            f"Deleting {row_count} existing records from BigQuery table {dataset_id}.{table_id}."
+        )
         delete_all_records_from_bigquery(dataset_id, table_id)
     else:
         print(
-            "No existing records found in BigQuery table. Proceeding to insert new records.")
+            "No existing records found in BigQuery table. Proceeding to insert new records."
+        )
 
     for i in range(len(df)):
         insert_record_data = InsertRecordData(
@@ -93,8 +95,10 @@ if __name__ == "__main__":
             experiment_type="coffee_001",
             rating=df.iloc[i]["美味しさ"].item(),
             ingredients=[
-                {"材料名": col, "分量": df.iloc[i][col].item()} for col in df.columns if col not in ["美味しさ"]
-            ]
+                {"材料名": col, "分量": df.iloc[i][col].item()}
+                for col in df.columns
+                if col not in ["美味しさ"]
+            ],
         )
         insert_record_to_bigquery(insert_record_data, dataset_id, table_id)
 

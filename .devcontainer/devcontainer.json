@@ -12,7 +12,6 @@
 		"installTools": false,
 		"version": "3.12"
 		},
-		"ghcr.io/devcontainers-extra/features/poetry:2": {},
 		"ghcr.io/devcontainers/features/common-utils:2": {
 		"installZsh": false,
 		"installOhMyZsh": false,
@@ -34,9 +33,12 @@
 	// Use 'postCreateCommand' to run commands after the container is created.
 	// "postCreateCommand": "pip3 install --user -r requirements.txt",
 
-	"postCreateCommand": "nvidia-smi",
+	"postCreateCommand": "nvidia-smi && python3 -m pip install --user poetry==2.5.4 && /home/vscode/.local/bin/poetry --version",
 	"postAttachCommand": ".devcontainer/post-attach.sh",
 	"remoteUser": "vscode",
+	"remoteEnv": {
+		"PATH": "/home/vscode/.local/bin:${containerEnv:PATH}"
+	},
 
 	// Configure tool-specific properties.
 	"customizations": {

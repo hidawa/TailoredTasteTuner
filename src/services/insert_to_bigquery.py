@@ -54,12 +54,24 @@ if __name__ == "__main__":
     dataset_id = "taste_logs"
     table_id = "coffee_blend_logs"
 
+    import argparse
     import pandas as pd
     from src.config import DATA_DIR
+
+    parser = argparse.ArgumentParser(description="テストデータを投入する")
+    parser.add_argument(
+        "--reset", action="store_true",
+        help="既存データを全件削除してから投入する")
+    args = parser.parse_args()
 
     df = pd.read_csv(DATA_DIR / "input_test.csv")
 
     row_count = count_record_from_bigquery(dataset_id, table_id)
+
+    if row_count > 0 and not args.reset:
+        raise SystemExit(
+            f"{row_count} records exist. Nothing changed. "
+            "Use --reset to delete them and reload the test data.")
 
     if row_count > 0:
         print(

@@ -43,10 +43,12 @@ class CreateCandidates:
             request.Y_train.values, dtype=torch.float64, device=self.device)
         # === 1. boundsの決定 ===
         if request.bounds is None:
+            # 分量は割合なので、過去データに関係なく 0〜1 に固定する
+            d = X_train.shape[1]
             bounds = torch.stack(
                 [
-                    X_train.min(dim=0).values,
-                    X_train.max(dim=0).values
+                    torch.zeros(d, dtype=torch.float64),
+                    torch.ones(d, dtype=torch.float64)
                 ]
             ).to(self.device)
         else:

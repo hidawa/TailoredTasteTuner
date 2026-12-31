@@ -91,6 +91,17 @@ class CreateCandidates:
                 mask.append(not is_duplicate)
             X_candidates_raw = X_candidates_raw[mask]
 
+        # 未試行の配合が残っていなければ、空の結果を返す
+        k = min(request.num_candidates, len(X_candidates_raw))
+        if k == 0:
+            return CandidatesResponse(
+                candidates=pd.DataFrame(columns=request.X_train.columns),
+                predictions=pd.DataFrame(columns=["美味しさ"]),
+                gp_model=model,
+                mean=[],
+                variance=[]
+            )
+
         # === 5. normalize candidates to [0,1] using same bounds ===
         X_candidates_normalized = normalize(X_candidates_raw, bounds=bounds)
 
@@ -119,7 +130,7 @@ class CreateCandidates:
             ei_values = acq(X_candidates_normalized.unsqueeze(1)).squeeze(-1)
 
         # === 7. 上位候補を選出 ===
-        topk = torch.topk(ei_values, k=request.num_candidates)
+        topk = torch.topk(ei_values, k=k)
         best_indices = topk.indices
         best_raws = X_candidates_raw[best_indices]  # 非標準化
         best_normalized = X_candidates_normalized[best_indices]

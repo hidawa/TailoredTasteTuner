@@ -2,6 +2,10 @@ from pydantic import BaseModel, Field
 from typing import List, Dict
 from google.cloud import bigquery
 import datetime
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 class InsertRecordData(BaseModel):
@@ -25,9 +29,10 @@ def insert_record_to_bigquery(insert_record_data: InsertRecordData, dataset_id: 
         [insert_record_data.model_dump()]
     )
     if errors:
-        print("Encountered errors while inserting rows: {}".format(errors))
+        raise RuntimeError(
+            "Encountered errors while inserting rows: {}".format(errors))
     else:
-        print("Insert successful.")
+        logger.info("Insert successful.")
 
 
 # Delete all records from the BigQuery table before inserting new ones
@@ -37,7 +42,7 @@ def delete_all_records_from_bigquery(dataset_id: str, table_id: str):
     # query = f"DELETE FROM `{table_ref}` WHERE TRUE"
     query = f"TRUNCATE TABLE `{table_ref}`"
     client.query(query).result()
-    print("All records deleted from the table.")
+    logger.info("All records deleted from the table.")
 
 
 def count_record_from_bigquery(dataset_id: str, table_id: str):
@@ -46,7 +51,7 @@ def count_record_from_bigquery(dataset_id: str, table_id: str):
     query = f"SELECT COUNT(*) as cnt FROM `{table_ref}`"
     result = client.query(query).result()
     row_count = next(result).cnt
-    print(f"Total records in the table: {row_count}")
+    logger.info("Total records in the table: %s", row_count)
     return row_count
 
 

@@ -48,5 +48,10 @@ module = [
 ignore_missing_imports = true
 [dependency-groups]
 dev = [
-    "pytest (>=9.2.0,<10.0.0)"
+    "pytest (>=9.2.0,<10.0.0)",
+    "ruff (>=0.17.8,<0.18.0)",
+    "mypy (>=2.5.0,<3.0.0)"
 ]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

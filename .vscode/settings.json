@@ -14,6 +14,10 @@
     "mypy-type-checker.args": [
              "--config-file=pyproject.toml"
     ],
+    "ruff.lint.args": [
+        "--select",
+        "E4,E7,E9,F"
+    ],
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "ms-python.black-formatter"
 }

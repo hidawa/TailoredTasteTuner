@@ -176,6 +176,9 @@ def create_blend(n_clicks: int) -> Union[list, None]:
         axis=1
     )
 
+    if df_output.empty:
+        return [dbc.Alert("未試行の配合がなくなりました。", color="info")]
+
     candidate_blocks = create_candidate_blocks(df_output)
 
     return candidate_blocks
